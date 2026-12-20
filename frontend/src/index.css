@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    min-width: 360px;
+  }
+
+  /* Global unified slim scrollbar (Chrome, Edge, Safari) */
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.55);
+    border-radius: 9999px;
+    border: 1.5px solid transparent;
+    background-clip: content-box;
+    transition: background-color 150ms ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.82);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: #4f83fe;
+  }
+
+  /* Firefox fallback without overriding WebKit custom pill styling in Chromium 121+ */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.6) transparent;
+    }
+  }
+}
+
+/* Dark-surface scrollbar variant (e.g., Viet Delta navy sidebar & mobile drawer) */
+.scrollbar-dark::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-dark::-webkit-scrollbar-thumb {
+  background-color: rgba(144, 181, 255, 0.24);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+.scrollbar-dark::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(144, 181, 255, 0.48);
+}
+
+.scrollbar-dark::-webkit-scrollbar-thumb:active {
+  background-color: rgba(79, 131, 254, 0.85);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(144, 181, 255, 0.32) transparent;
+  }
+}
+
+@layer components {
+  /* Clean, low-border, high-readability enterprise table system */
+  table:has(> thead.crm-thead) {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .crm-thead {
+    @apply text-[11px] font-bold uppercase tracking-wide;
+    background-color: #e8f0fe;
+    color: #152a7a;
+  }
+
+  .crm-thead tr {
+    height: 38px;
+  }
+
+  .crm-thead th {
+    @apply py-0 leading-4 font-bold align-middle;
+    background-color: #e8f0fe;
+    color: #152a7a;
+    height: 38px;
+    box-sizing: border-box;
+    border-bottom: 2px solid #c7d9fc;
+  }
+
+  /* Pinned summary/total row for analytical tables */
+  .crm-tfoot td {
+    @apply font-bold py-2;
+    background-color: #f1f5fd;
+    color: #0c1a4d;
+    border-top: 2px solid #c7d9fc;
+  }
+
+  /* Smooth rounded top-right corner & slim scrollbar that only scrolls inside table body */
+  .overflow-auto:has(> table > thead.crm-thead) {
+    background: linear-gradient(
+      to bottom,
+      #e8f0fe 0px,
+      #e8f0fe 36px,
+      #c7d9fc 36px,
+      #c7d9fc 38px,
+      #ffffff 38px
+    );
+  }
+
+  /* Keep scrollbar track below the 38px sticky table header */
+  .overflow-auto:has(> table > thead.crm-thead)::-webkit-scrollbar-track {
+    margin-top: 38px;
+    background: transparent;
+  }
+
+  /* Subtle horizontal row dividers & clearly visible soft banded rows (no busy gridlines) */
+  table:has(> thead.crm-thead) tbody td {
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  table:has(> thead.crm-thead) tbody tr {
+    background-color: #ffffff;
+    transition: background-color 120ms ease;
+  }
+
+  table:has(> thead.crm-thead) tbody tr:nth-child(even) {
+    background-color: #f1f5fb;
+  }
+
+  table:has(> thead.crm-thead) tbody tr:hover {
+    background-color: #e2ecff !important;
+  }
+
+  /* Empty-state table row: center text horizontally & vertically inside table body without hover tint */
+  .overflow-auto:has(> table > tbody > tr.crm-empty-row) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  table:has(> tbody > tr.crm-empty-row) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 100%;
+  }
+
+  table:has(> tbody > tr.crm-empty-row) > thead {
+    display: table;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  table:has(> tbody > tr.crm-empty-row) > tbody {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffffff;
+  }
+
+  table:has(> tbody > tr.crm-empty-row) > tbody > tr.crm-empty-row,
+  table:has(> tbody > tr.crm-empty-row) > tbody > tr.crm-empty-row:hover {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    background-color: transparent !important;
+  }
+
+  table:has(> tbody > tr.crm-empty-row) > tbody > tr.crm-empty-row > td {
+    display: block;
+    width: 100%;
+    border-bottom: none !important;
+    text-align: center;
+  }
+}

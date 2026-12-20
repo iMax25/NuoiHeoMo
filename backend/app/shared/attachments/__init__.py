@@ -1,0 +1,1 @@
+"""Shared Attachment management package."""

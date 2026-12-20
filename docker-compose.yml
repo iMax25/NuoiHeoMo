@@ -1,0 +1,126 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nuoiheomo-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nuoiheomo}
+      POSTGRES_USER: ${POSTGRES_USER:-nuoiheomo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nuoiheomo_dev_password}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nuoiheomo} -d ${POSTGRES_DB:-nuoiheomo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: nuoiheomo-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-nuoiheomo_dev_redis_password}"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_PASSWORD:-nuoiheomo_dev_redis_password}\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-backend
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nuoiheomo:nuoiheomo_dev_password@postgres:5432/nuoiheomo}
+      REDIS_URL: ${REDIS_URL:-redis://:nuoiheomo_dev_redis_password@redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:nuoiheomo_dev_redis_password@redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://:nuoiheomo_dev_redis_password@redis:6379/2}
+      ASYNC_JOBS_DIR: /var/lib/nuoiheomo/async_jobs
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - async_jobs_data:/var/lib/nuoiheomo/async_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && python -m app.shared.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-celery-worker
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nuoiheomo:nuoiheomo_dev_password@postgres:5432/nuoiheomo}
+      REDIS_URL: ${REDIS_URL:-redis://:nuoiheomo_dev_redis_password@redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:nuoiheomo_dev_redis_password@redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://:nuoiheomo_dev_redis_password@redis:6379/2}
+      ASYNC_JOBS_DIR: /var/lib/nuoiheomo/async_jobs
+    volumes:
+      - ./backend:/app
+      - async_jobs_data:/var/lib/nuoiheomo/async_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A app.core.celery_app:celery_app worker --loglevel=info
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-celery-beat
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nuoiheomo:nuoiheomo_dev_password@postgres:5432/nuoiheomo}
+      REDIS_URL: ${REDIS_URL:-redis://:nuoiheomo_dev_redis_password@redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:nuoiheomo_dev_redis_password@redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://:nuoiheomo_dev_redis_password@redis:6379/2}
+      ASYNC_JOBS_DIR: /var/lib/nuoiheomo/async_jobs
+    volumes:
+      - ./backend:/app
+      - async_jobs_data:/var/lib/nuoiheomo/async_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A app.core.celery_app:celery_app beat --loglevel=info
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+
+volumes:
+  postgres_data:
+  redis_data:
+  async_jobs_data:

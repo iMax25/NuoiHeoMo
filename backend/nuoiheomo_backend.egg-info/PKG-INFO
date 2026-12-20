@@ -1,0 +1,27 @@
+Metadata-Version: 2.4
+Name: nuoiheomo-backend
+Version: 0.1.0
+Summary: NuoiHeoMo — Modular Monolith CRM Backend for Viet Delta
+Requires-Python: >=3.12
+Requires-Dist: fastapi<1.0.0,>=0.115.0
+Requires-Dist: uvicorn[standard]<1.0.0,>=0.32.0
+Requires-Dist: sqlalchemy<3.0.0,>=2.0.35
+Requires-Dist: psycopg[binary]<4.0.0,>=3.2.3
+Requires-Dist: alembic<2.0.0,>=1.14.0
+Requires-Dist: pydantic<3.0.0,>=2.9.0
+Requires-Dist: pydantic-settings<3.0.0,>=2.6.0
+Requires-Dist: email-validator<3.0.0,>=2.2.0
+Requires-Dist: celery<6.0.0,>=5.4.0
+Requires-Dist: redis<6.0.0,>=5.2.0
+Requires-Dist: PyJWT<3.0.0,>=2.9.0
+Requires-Dist: argon2-cffi<24.0.0,>=23.1.0
+Requires-Dist: httpx<1.0.0,>=0.27.0
+Requires-Dist: python-multipart<1.0.0,>=0.0.12
+Requires-Dist: openpyxl<4.0.0,>=3.1.5
+Requires-Dist: reportlab<5.0.0,>=4.2.5
+Requires-Dist: tzdata>=2024.2
+Provides-Extra: dev
+Requires-Dist: pytest<9.0.0,>=8.3.0; extra == "dev"
+Requires-Dist: pytest-cov<7.0.0,>=6.0.0; extra == "dev"
+Requires-Dist: ruff<1.0.0,>=0.7.0; extra == "dev"
+Requires-Dist: mypy<2.0.0,>=1.13.0; extra == "dev"

@@ -1,0 +1,112 @@
+# Production Docker Compose configuration (hardened: no DB/Redis host ports, no auto-seed, no --reload)
+# Usage: docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nuoiheomo-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      TZ: UTC
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: nuoiheomo-redis-prod
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "--appendonly", "yes"]
+    volumes:
+      - redis_data_prod:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-backend-prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SEED_DEV_USERS: "false"
+      ENTRA_AUTH_MODE: oidc
+      ALLOW_LOCAL_AUTH: "false"
+      ASYNC_JOBS_DIR: /var/lib/nuoiheomo/async_jobs
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - async_jobs_data_prod:/var/lib/nuoiheomo/async_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-celery-worker-prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SEED_DEV_USERS: "false"
+      ENTRA_AUTH_MODE: oidc
+      ALLOW_LOCAL_AUTH: "false"
+      ASYNC_JOBS_DIR: /var/lib/nuoiheomo/async_jobs
+    volumes:
+      - async_jobs_data_prod:/var/lib/nuoiheomo/async_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A app.core.celery_app:celery_app worker --loglevel=warning
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nuoiheomo-celery-beat-prod
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SEED_DEV_USERS: "false"
+      ENTRA_AUTH_MODE: oidc
+      ALLOW_LOCAL_AUTH: "false"
+      ASYNC_JOBS_DIR: /var/lib/nuoiheomo/async_jobs
+    volumes:
+      - async_jobs_data_prod:/var/lib/nuoiheomo/async_jobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A app.core.celery_app:celery_app beat --loglevel=warning
+
+volumes:
+  postgres_data_prod:
+  redis_data_prod:
+  async_jobs_data_prod:
